@@ -3,27 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Apartman Yönetim</title>
+<title>ApartmanYönet</title>
 <meta name="description" content="Apartman aidat, gider ve duyuru takibi.">
 <meta name="robots" content="noindex">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0F172A">
 <link rel="icon" href="ikon.svg" type="image/svg+xml">
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#F2F5FA;color:#1B2330;font:16px/1.5 system-ui,sans-serif}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0F172A;color:#E2E8F0;font:16px/1.5 Inter,system-ui,sans-serif}
   iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
   #bekle{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center}
   #bekle img{width:64px;height:64px}
-  #bekle p{margin:0}
-  a{color:#1D4ED8;display:inline-block;padding:10px}
-  @media (prefers-color-scheme:dark){html,body{background:#121821;color:#E6ECF5}a{color:#9DBDFF}}
+  p{margin:0}
+  a{color:#6EE7B7;display:inline-block;padding:10px}
+  dialog{width:min(360px,calc(100% - 32px));box-sizing:border-box;padding:24px;border:0;border-radius:16px;background:#fff;color:#0F172A;text-align:center}
+  dialog::backdrop{background:rgba(15,23,42,.7)}
+  dialog a{padding:4px;color:#047857}
+  dialog h1{margin:0 0 8px;font-size:18px}
+  dialog p{font-size:14px;color:#475569}
+  #dugme{display:grid;justify-content:center;min-height:44px;margin:18px 0 10px;color-scheme:light}
+  dialog button{min-height:44px;padding:0 20px;border:0;border-radius:10px;background:#F1F5F9;color:#0F172A;font:inherit;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
 <div id="bekle">
   <img src="ikon.svg" alt="">
-  <p role="status">Apartman Yönetim açılıyor…</p>
+  <p role="status">ApartmanYönet açılıyor…</p>
   <a href="https://script.google.com/macros/s/AKfycbx9AUXGlThLCtAk_g49wLBILo1N5P17mOO7YfO76Bwus0iBrx6-q-6Zpte4mpajD0aRGg/exec">Açılmazsa buraya dokunun</a>
+  <a href="gizlilik.html">Gizlilik metni</a>
 </div>
-<iframe title="Apartman Yönetim" allow="clipboard-read; clipboard-write; web-share; fullscreen" src="https://script.google.com/macros/s/AKfycbx9AUXGlThLCtAk_g49wLBILo1N5P17mOO7YfO76Bwus0iBrx6-q-6Zpte4mpajD0aRGg/exec"></iframe>
+<iframe title="ApartmanYönet" allow="clipboard-read; clipboard-write; web-share; fullscreen" src="https://script.google.com/macros/s/AKfycbx9AUXGlThLCtAk_g49wLBILo1N5P17mOO7YfO76Bwus0iBrx6-q-6Zpte4mpajD0aRGg/exec"></iframe>
+<dialog id="gmail" aria-labelledby="gmail-baslik">
+  <h1 id="gmail-baslik">Gmail hesabınızı seçin</h1>
+  <p><span id="gmail-not">Yalnız adınız ve e-posta adresiniz okunur.</span> <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></p>
+  <div id="dugme"></div>
+  <button type="button" id="vazgec">Vazgeç</button>
+</dialog>
+<script>
+  /* Gmail düğmesi burada durur; Google'ın verdiği onay yalnız uygulama çerçevesine iletilir ve sunucuda doğrulanır. */
+  const ISTEMCI = '615853941432-mmc0a8cmb3eii82a7bn53k5q4t1i5tfl.apps.googleusercontent.com';
+  const pencere = document.getElementById('gmail'), not = document.getElementById('gmail-not');
+  let isteyen = null, yuklenen = null;
+  function googleYukle() {
+    if (!yuklenen) yuklenen = new Promise(function (tamam, olmadi) {
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client?hl=tr'; s.onload = tamam;
+      s.onerror = function () { yuklenen = null; s.remove(); olmadi(); };
+      document.head.append(s);
+    }).then(function () {
+      google.accounts.id.initialize({ client_id: ISTEMCI, callback: function (y) {
+        pencere.close();
+        if (isteyen) isteyen.source.postMessage({ tur: 'gmail-belge', belge: y.credential }, isteyen.origin);
+      } });
+      google.accounts.id.renderButton(document.getElementById('dugme'), { theme: 'outline', size: 'large', text: 'continue_with', locale: 'tr', width: 280 });
+    });
+    return yuklenen;
+  }
+  /* İstek yalnız bu sayfadaki uygulama çerçevesinden gelirse kabul edilir. */
+  function icimizde(w) { for (; w && w !== w.parent; w = w.parent) if (w === frames[0]) return true; return false; }
+  addEventListener('message', function (e) {
+    if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin) || !e.data || e.data.tur !== 'gmail-iste' || !icimizde(e.source)) return;
+    isteyen = e;
+    e.source.postMessage({ tur: 'gmail-acildi' }, e.origin);
+    not.textContent = 'Yalnız adınız ve e-posta adresiniz okunur.';
+    if (!pencere.open) pencere.showModal();
+    googleYukle().catch(function () { not.textContent = 'Google düğmesi yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin.'; });
+  });
+  document.getElementById('vazgec').onclick = function () { pencere.close(); };
+</script>
 </body>
 </html>
