@@ -14,8 +14,10 @@
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0F172A;color:#E2E8F0;font:16px/1.5 Inter,system-ui,sans-serif}
   iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
-  #bekle{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center}
-  #bekle img{width:64px;height:64px}
+  /* Açılış, uygulamanın giriş ekranıyla aynı zemindir; ayrı bir ara ekran görünmez. */
+  #bekle{position:fixed;inset:0;background:linear-gradient(90deg,rgba(5,38,31,.94),rgba(5,34,30,.72) 38%,rgba(8,22,34,.12) 66%),url(giris.webp) center/cover no-repeat #08231E}
+  #bekle p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #acilmadi{position:fixed;inset:auto 16px max(24px,env(safe-area-inset-bottom));margin:auto;max-width:360px;padding:12px;border-radius:14px;background:#0B2A24;text-align:center}
   p{margin:0}
   a{color:#6EE7B7;display:inline-block;padding:10px}
   dialog{width:min(360px,calc(100% - 32px));box-sizing:border-box;padding:24px;border:0;border-radius:16px;background:#fff;color:#0F172A;text-align:center}
@@ -28,13 +30,9 @@
 </style>
 </head>
 <body>
-<div id="bekle">
-  <img src="ikon-192.png" alt="">
-  <p role="status">ApartmanYönet açılıyor…</p>
-  <a href="https://script.google.com/macros/s/AKfycbx9AUXGlThLCtAk_g49wLBILo1N5P17mOO7YfO76Bwus0iBrx6-q-6Zpte4mpajD0aRGg/exec">Açılmazsa buraya dokunun</a>
-  <a href="gizlilik.html">Gizlilik metni</a>
-</div>
+<div id="bekle"><p role="status">ApartmanYönet açılıyor…</p></div>
 <iframe title="ApartmanYönet" allow="clipboard-read; clipboard-write; web-share; fullscreen" src="https://script.google.com/macros/s/AKfycbx9AUXGlThLCtAk_g49wLBILo1N5P17mOO7YfO76Bwus0iBrx6-q-6Zpte4mpajD0aRGg/exec"></iframe>
+<div id="acilmadi" hidden>Bağlantı yavaş.<br><a href="https://script.google.com/macros/s/AKfycbx9AUXGlThLCtAk_g49wLBILo1N5P17mOO7YfO76Bwus0iBrx6-q-6Zpte4mpajD0aRGg/exec">Uygulamayı buradan açın</a><br><a href="gizlilik.html">Gizlilik metni</a></div>
 <dialog id="gmail" aria-labelledby="gmail-baslik">
   <h1 id="gmail-baslik">Gmail hesabınızı seçin</h1>
   <p><span id="gmail-not">Yalnız adınız ve e-posta adresiniz okunur.</span> <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></p>
@@ -42,6 +40,9 @@
   <button type="button" id="vazgec">Vazgeç</button>
 </dialog>
 <script>
+  /* Yardım bağlantısı yalnız uygulama 15 saniyede yüklenmezse çıkar; yüklenince kalkar. */
+  const yavas = document.getElementById('acilmadi'), sure = setTimeout(function () { yavas.hidden = false; }, 15000);
+  document.querySelector('iframe').addEventListener('load', function () { clearTimeout(sure); yavas.hidden = true; });
   /* Gmail düğmesi burada durur; Google'ın verdiği onay yalnız uygulama çerçevesine iletilir ve sunucuda doğrulanır. */
   const ISTEMCI = '615853941432-mmc0a8cmb3eii82a7bn53k5q4t1i5tfl.apps.googleusercontent.com';
   const pencere = document.getElementById('gmail'), not = document.getElementById('gmail-not');
