@@ -26,6 +26,7 @@
   dialog h1{margin:0 0 8px;font-size:18px}
   dialog p{font-size:14px;color:#475569}
   #dugme{display:grid;justify-content:center;min-height:44px;margin:18px 0 10px;color-scheme:light}
+  .secenek{display:grid;gap:10px;margin-top:18px} #belge-ad{overflow-wrap:anywhere} #belge #belge-ver{background:#047857;color:#fff}
   dialog button{min-height:44px;padding:0 20px;border:0;border-radius:10px;background:#F1F5F9;color:#0F172A;font:inherit;font-weight:600;cursor:pointer}
 </style>
 </head>
@@ -38,6 +39,11 @@
   <p><span id="gmail-not">Yalnız adınız ve e-posta adresiniz okunur.</span> <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></p>
   <div id="dugme"></div>
   <button type="button" id="vazgec">Vazgeç</button>
+</dialog>
+<dialog id="belge" aria-labelledby="belge-baslik">
+  <h1 id="belge-baslik">Belge hazır</h1>
+  <p id="belge-ad"></p>
+  <div class="secenek"><button type="button" id="belge-ver">Yazdır ya da paylaş</button><button type="button" id="belge-kapat">Kapat</button></div>
 </dialog>
 <script>
   /* Yardım bağlantısı yalnız uygulama 15 saniyede yüklenmezse çıkar; yüklenince kalkar. */
@@ -65,13 +71,30 @@
   /* İstek yalnız bu sayfadaki uygulama çerçevesinden gelirse kabul edilir. */
   function icimizde(w) { for (; w && w !== w.parent; w = w.parent) if (w === frames[0]) return true; return false; }
   addEventListener('message', function (e) {
-    if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin) || !e.data || e.data.tur !== 'gmail-iste' || !icimizde(e.source)) return;
+    if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin) || !e.data || !icimizde(e.source)) return;
+    if (e.data.tur === 'dosya' && e.data.dizi instanceof Uint8Array) { e.source.postMessage({ tur: 'dosya-alindi' }, e.origin); belgeAc(e.data); return; }
+    if (e.data.tur !== 'gmail-iste') return;
     isteyen = e;
     e.source.postMessage({ tur: 'gmail-acildi' }, e.origin);
     not.textContent = 'Yalnız adınız ve e-posta adresiniz okunur.';
     if (!pencere.open) pencere.showModal();
     googleYukle().catch(function () { not.textContent = 'Google düğmesi yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin.'; });
   });
+  /* iPhone'da yazdırma ve kaydetme telefonun paylaşma penceresinden yapılır; pencere yalnız dokunuşla açılabildiği için düğme gerekir. */
+  const belge = document.getElementById('belge'), ver = document.getElementById('belge-ver');
+  function belgeAc(d) {
+    const ad = String(d.ad || 'belge').slice(0, 120), dosya = new File([d.dizi], ad, { type: d.tip === 'application/pdf' ? d.tip : /\.xlsx$/.test(ad) ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/json' });
+    document.getElementById('belge-ad').textContent = ad;
+    ver.textContent = d.tip === 'application/pdf' ? 'Yazdır ya da paylaş' : 'Kaydet ya da paylaş';
+    ver.onclick = function () {
+      if (navigator.canShare && navigator.canShare({ files: [dosya] })) { navigator.share({ files: [dosya] }).then(function () { belge.close(); }, function () {}); return; }
+      const a = document.createElement('a'), url = URL.createObjectURL(dosya);
+      a.href = url; a.download = ad; document.body.append(a); a.click(); a.remove(); belge.close();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    };
+    if (!belge.open) belge.showModal();
+  }
+  document.getElementById('belge-kapat').onclick = function () { belge.close(); };
   document.getElementById('vazgec').onclick = function () { pencere.close(); };
 </script>
 </body>
